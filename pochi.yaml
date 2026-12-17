@@ -1,0 +1,34 @@
+# pochi の設定 (この Mac 1 台分)。書式は次の文書を参照:
+# https://github.com/shinyaoguri/pochi/blob/main/docs/design/config-repo.md
+#
+# main に入った変更は、Mac の pochi が sync.interval ごとに取りに来て反映する。
+# トークンや秘密鍵はここに書かない (pochi validate が弾く)。
+version: 1
+
+# マシン ID。ランナー名 (<id>-<連番>) と、GitHub App の名前の既定に使う。
+# 英小文字・数字・ハイフン (先頭と末尾は英小文字か数字) で 24 文字まで。organization の中で重ならないようにする。
+id: my-mac
+
+# 人が読む名前 (省略可)。
+display_name: ぽち
+
+# 設定を取りに来る間隔 (省略すると 60s)。
+sync:
+  interval: 60s
+
+# この Mac の GitHub App の ID。`pochi init` が App を作ったあとに書き換える。
+github:
+  app_id: 1
+
+# pochi 本体の版 (省略すると手動: 新しい版が公開されても、この Mac は変わらない)。
+# 書く前に、この Mac の pochi を自動更新に対応した版へ上げておく (古い pochi はこのキーを知らず、設定全体を受け付けない)。
+# update:
+#   version: latest              # 最新の版に追従する。v0.3.1 のように書くとその版に固定、manual で手動
+
+# この Mac に置くランナー。置かないあいだは空の列 (runners: []) にしておく。
+runners: []
+# runners:
+#   - scope: org:my-org          # 登録先の organization (v1 は org:<org> だけ)
+#     group: Default             # runner group (省略すると Default。Default は organization の全リポジトリのジョブを受ける)
+#     count: 1                   # 並列に動かす数 (省略すると 1)
+#     labels: [macos, arm64]     # 追加のラベル (省略可)

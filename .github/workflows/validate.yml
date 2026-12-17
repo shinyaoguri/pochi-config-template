@@ -1,0 +1,40 @@
+# 設定の検査。壊れた設定や、うっかり貼り付けた秘密情報をマージ前に止める。
+# ruleset で main を守るときは、このジョブ (validate) を必須のチェックに登録する。
+name: validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    # 既定は GitHub ホストのランナー。枠が無いときだけ、変数 POCHI_VALIDATE_RUNS_ON (JSON の配列。
+    # 例: ["self-hosted","macOS","ARM64"]) で切り替える。自分のランナーに向ける注意は README.md を参照
+    runs-on: ${{ vars.POCHI_VALIDATE_RUNS_ON && fromJSON(vars.POCHI_VALIDATE_RUNS_ON) || 'ubuntu-latest' }}
+    # 自分のランナーに向けたときも、止まったまま占有し続けないように切る。pochi を入れて (go install) 検査するだけなので、10 分あれば足りる
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # 使う Go の版 (go version の 1 行) は setup-go がログに出す。setup-go は GOTOOLCHAIN=local にするので、pochi もこの版で作られる
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          # このリポジトリに go.sum は無いので、依存のキャッシュは使わない
+          cache: false
+      - name: pochi を入れる
+        # validate は負荷を取らないので cgo は要らない。macOS のランナーに C コンパイラ (Command Line Tools) が無くても入る。
+        # @latest は実行のたびに解決し直すので、検査が失敗しても追えるよう、入った版をこの段で出しておく
+        run: |
+          CGO_ENABLED=0 go install github.com/shinyaoguri/pochi/cmd/pochi@latest
+          pochi --version
+      - name: 設定を検査する (pochi validate)
+        # ランナーを登録できるのは、このリポジトリの owner (pochi init で決めた organization) だけ
+        run: pochi validate --org "${{ github.repository_owner }}"
